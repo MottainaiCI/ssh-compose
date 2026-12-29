@@ -100,6 +100,23 @@ func NewAddCommand(config *specs.SshComposeConfig) *cobra.Command {
 			remote.SetPrivateKeyFile(privatekeyFile)
 			remote.SetPrivateKeyPass(privatekeyFilePass)
 
+			hostKeyCheck, _ := cmd.Flags().GetString("host-key-check")
+			knownHosts, _ := cmd.Flags().GetString("known-hosts")
+			hostKeys, _ := cmd.Flags().GetStringArray("host-key")
+			proxy, _ := cmd.Flags().GetString("proxy")
+			remote.SetHostKeyCheck(hostKeyCheck)
+			remote.SetKnownHosts(knownHosts)
+			remote.SetHostKeys(hostKeys)
+			remote.SetProxy(proxy)
+			if err := remote.GetHostKeyPolicy(nil).Validate(); err != nil {
+				logger.Fatal(err.Error())
+			}
+			if proxy != "" {
+				if _, err := specs.ParseSocksProxy(proxy); err != nil {
+					logger.Fatal(err.Error())
+				}
+			}
+
 			if privatekeyRaw != "" {
 				// The file could be defined as relative path or abs path.
 				// The relative path is based on the path of the config file.
@@ -153,6 +170,11 @@ func NewAddCommand(config *specs.SshComposeConfig) *cobra.Command {
 	flags.String("privatekey-file", "", "Define the private key file path for the remote.")
 	flags.String("privatekey-pass", "", "Define the password of the private key file for the remote.")
 	flags.String("privatekey-raw", "", "Define the path of the file to read with the private key for the remote.")
+	flags.String("host-key-check", "",
+		"Verification of the host key: insecure|accept-new|strict (default: option security.host_key_check)")
+	flags.String("known-hosts", "", "Define the path of the known_hosts file for the remote.")
+	flags.StringArray("host-key", []string{}, "Define a public key of the host (type and base64). Only these keys are admitted.")
+	flags.String("proxy", "", "Define the SOCKS5 proxy to reach the remote: socks5://[user:pass@]host[:port]")
 
 	return cmd
 }

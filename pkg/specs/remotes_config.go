@@ -79,6 +79,8 @@ func LoadRemotesConfig(remotesconfdir string,
 		}
 	}
 
+	ans.setHostKeyDefaults(config)
+
 	// Correctly setup empty files.
 	if ans.Remotes == nil {
 		ans.Remotes = make(map[string]*Remote, 0)

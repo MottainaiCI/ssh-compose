@@ -158,7 +158,7 @@ func (e *SshCExecutor) RunCommandWithOutputOnCiscoDeviceWithDS(nodeName, command
 		}
 
 		if i > 2 && task.FirstLine {
-			logger.Debug(fmt.Sprintf("[%s] First line never skipped."), e.Endpoint)
+			logger.Debug(fmt.Sprintf("[%s] First line never skipped.", e.Endpoint))
 		}
 
 		line, err := session.CstdoutPipeBuf.ReadString('\n')

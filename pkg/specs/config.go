@@ -42,6 +42,11 @@ type SshCSecurity struct {
 	EncryptSecrets *bool  `mapstructure:"encrypted_secrets" json:"encrypted_secrets,omitempty" yaml:"encrypted_secrets,omitempty"`
 
 	DKAOpts *SshCDKAOpts `mapstructure:"dka_opts" json:"dka_opts,omitempty" yaml:"dka_opts,omitempty"`
+
+	// Default verification of the host keys: insecure, accept-new, strict.
+	HostKeyCheck string `mapstructure:"host_key_check" json:"host_key_check,omitempty" yaml:"host_key_check,omitempty"`
+	// Path of the known_hosts file. Empty for the default files of OpenSSH.
+	KnownHosts string `mapstructure:"known_hosts" json:"known_hosts,omitempty" yaml:"known_hosts,omitempty"`
 }
 
 type SshCDKAOpts struct {
@@ -112,6 +117,8 @@ func (c *SshComposeConfig) Clone() *SshComposeConfig {
 
 	ans.Security.Keyfile = c.Security.Keyfile
 	ans.Security.Key = c.Security.Key
+	ans.Security.HostKeyCheck = c.Security.HostKeyCheck
+	ans.Security.KnownHosts = c.Security.KnownHosts
 
 	if c.Security.EncryptSecrets != nil {
 		es := *c.Security.EncryptSecrets
@@ -284,6 +291,9 @@ func GenDefault(viper *v.Viper) {
 	viper.SetDefault("logging.cmds_output", true)
 	viper.SetDefault("logging.runtime_cmds_output", true)
 	viper.SetDefault("logging.push_progressbar", false)
+
+	viper.SetDefault("security.host_key_check", HostKeyCheckInsecure)
+	viper.SetDefault("security.known_hosts", "")
 
 	viper.SetDefault("env_dirs", []string{"./envs"})
 }

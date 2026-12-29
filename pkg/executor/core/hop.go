@@ -23,6 +23,11 @@ type TunnelHop struct {
 	PrivateKey     string
 	PrivateKeyPass string
 
+	// SOCKS5 server used to reach the hop.
+	Proxy string
+	// Verification of the host key.
+	HostKey *specs.HostKeyPolicy
+
 	Client *ssh.Client
 }
 
@@ -33,6 +38,8 @@ func NewTunnelHop(r *specs.Remote) (*TunnelHop, error) {
 		Host:         r.Host,
 		Port:         r.Port,
 		TimeoutSecs:  r.TimeoutSecs,
+		Proxy:        r.Proxy,
+		HostKey:      r.GetHostKeyPolicy(nil),
 	}
 
 	if r.AuthMethod == specs.AuthMethodPassword {

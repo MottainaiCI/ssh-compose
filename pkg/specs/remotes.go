@@ -38,6 +38,12 @@ type RemotesConfig struct {
 	Remotes          map[string]*Remote `json:"remotes,omitempty" yaml:"remotes,omitempty"`
 	Encrypted        bool               `json:"encrypted,omitempty" yaml:"encrypted,omitempty"`
 	EncryptedContent string             `json:"enc_content,omitempty" yaml:"enc_content,omitempty"`
+
+	// Default values of the remotes for the verification of the host keys.
+	HostKeyCheck string `json:"host_key_check,omitempty" yaml:"host_key_check,omitempty"`
+	KnownHosts   string `json:"known_hosts,omitempty" yaml:"known_hosts,omitempty"`
+
+	hostKeyDefaults HostKeyPolicy
 }
 
 type Remote struct {
@@ -68,6 +74,27 @@ type Remote struct {
 	TunLocalPort int    `json:"tun_local_port,omitempty" yaml:"tun_local_port,omitempty"`
 	TunLocalAddr string `json:"tun_local_addr,omitempty" yaml:"tun_local_addr,omitempty"`
 	TunLocalBind bool   `json:"tun_local_bind,omitempty" yaml:"tun_local_bind,omitempty"`
+
+	// Local address (host:port) of the SOCKS5 server of the command tunnel.
+	// The connections are opened from the remote.
+	TunSocksAddr string `json:"tun_socks_addr,omitempty" yaml:"tun_socks_addr,omitempty"`
+	TunSocksUser string `json:"tun_socks_user,omitempty" yaml:"tun_socks_user,omitempty"`
+	TunSocksPass string `json:"tun_socks_pass,omitempty" yaml:"tun_socks_pass,omitempty"`
+
+	// SOCKS5 server used to reach the host: socks5://[user:pass@]host[:port].
+	// For the nodes after the first one it's contacted from the previous hop.
+	Proxy string `json:"proxy,omitempty" yaml:"proxy,omitempty"`
+
+	// Verification of the host key: insecure (default), accept-new, strict.
+	HostKeyCheck string `json:"host_key_check,omitempty" yaml:"host_key_check,omitempty"`
+	// Path of the known_hosts file.
+	KnownHosts string `json:"known_hosts,omitempty" yaml:"known_hosts,omitempty"`
+	// Public keys of the host, and of the CAs of its SSH certificate. If
+	// defined the host is always verified.
+	HostKeys   []string `json:"host_keys,omitempty" yaml:"host_keys,omitempty"`
+	HostCAKeys []string `json:"host_ca_keys,omitempty" yaml:"host_ca_keys,omitempty"`
+
+	hostKeyDefaults HostKeyPolicy
 }
 
 func NewRemote(host, protocol, authMethod string, port int) *Remote {
@@ -94,6 +121,10 @@ func (r *Remote) SetPrivateKeyRaw(p string)   { r.PrivateKeyRaw = p }
 func (r *Remote) SetUser(u string)            { r.User = u }
 func (r *Remote) SetPass(p string)            { r.Pass = p }
 func (r *Remote) SetTunLocalPort(port int)    { r.TunLocalPort = port }
+func (r *Remote) SetProxy(p string)           { r.Proxy = p }
+func (r *Remote) SetHostKeyCheck(c string)    { r.HostKeyCheck = c }
+func (r *Remote) SetKnownHosts(f string)      { r.KnownHosts = f }
+func (r *Remote) SetHostKeys(k []string)      { r.HostKeys = k }
 func (r *Remote) SetTimeoutSecs(timeout uint) { r.TimeoutSecs = &timeout }
 
 func (r *Remote) GetHost() string           { return r.Host }
@@ -115,6 +146,10 @@ func (r *Remote) GetCiscoEnaPrompt() string { return r.CiscoEnaPrompt }
 func (r *Remote) GetCiscoEnaPass() string   { return r.CiscoEnaPass }
 func (r *Remote) GetCiscoDevice() bool      { return r.CiscoDevice }
 func (r *Remote) GetChain() []Remote        { return r.Chain }
+func (r *Remote) GetProxy() string          { return r.Proxy }
+func (r *Remote) GetTunSocksAddr() string   { return r.TunSocksAddr }
+func (r *Remote) GetTunSocksUser() string   { return r.TunSocksUser }
+func (r *Remote) GetTunSocksPass() string   { return r.TunSocksPass }
 
 func (r *Remote) HasChain() bool { return len(r.Chain) > 0 }
 
@@ -235,8 +270,12 @@ func RemotesConfigFromFile(file string, config *SshComposeConfig) (*RemotesConfi
 
 		ans.Remotes = remotesDecrypted.Remotes
 		ans.DefaultRemote = remotesDecrypted.DefaultRemote
+		ans.HostKeyCheck = remotesDecrypted.HostKeyCheck
+		ans.KnownHosts = remotesDecrypted.KnownHosts
 		ans.EncryptedContent = ""
 	}
+
+	ans.setHostKeyDefaults(config)
 
 	return ans, nil
 }
@@ -265,6 +304,7 @@ func (rc *RemotesConfig) Sanitize() {
 }
 
 func (rc *RemotesConfig) AddRemote(name string, r *Remote) {
+	r.hostKeyDefaults = rc.hostKeyDefaults
 	rc.Remotes[name] = r
 }
 
@@ -290,7 +330,7 @@ func (rc *RemotesConfig) Write(config *SshComposeConfig) error {
 
 		keyBytes, err := base64.StdEncoding.DecodeString(config.GetSecurity().Key)
 		if err != nil {
-			fmt.Println("error on decode key: %s", err.Error())
+			fmt.Println(fmt.Sprintf("error on decode key: %s", err.Error()))
 			os.Exit(1)
 		}
 

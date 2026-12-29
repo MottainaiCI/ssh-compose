@@ -527,7 +527,7 @@ func (i *SshCInstance) ApplyCommand(c *specs.SshCCommand, proj *specs.SshCProjec
 
 	env := i.GetEnvByProjectName(proj.GetName())
 	if env == nil {
-		return errors.New(fmt.Sprintf("No environment found for project " + proj.GetName()))
+		return errors.New("No environment found for project " + proj.GetName())
 	}
 
 	envBaseDir, err := filepath.Abs(filepath.Dir(env.File))

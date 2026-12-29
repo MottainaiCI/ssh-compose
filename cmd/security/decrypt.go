@@ -46,7 +46,7 @@ func NewDecryptCommand(config *specs.SshComposeConfig) *cobra.Command {
 
 			keyBytes, err := base64.StdEncoding.DecodeString(config.GetSecurity().Key)
 			if err != nil {
-				fmt.Println("error on decode key: %s", err.Error())
+				fmt.Println(fmt.Sprintf("error on decode key: %s", err.Error()))
 				os.Exit(1)
 			}
 
