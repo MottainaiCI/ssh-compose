@@ -1,4 +1,7 @@
 default-remote: test
+# Verification of the host keys: insecure (default), accept-new, strict.
+# host_key_check: accept-new
+# known_hosts: ~/.ssh/known_hosts
 remotes:
     mynode1:
         host: 10.10.10.10
