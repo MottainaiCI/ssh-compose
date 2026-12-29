@@ -1,4 +1,6 @@
 GOLANG_VERSION=$(shell go env GOVERSION)
+GOBIN := $(shell go env GOPATH)/bin
+GINKGO := $(GOBIN)/ginkgo
 
 # go tool nm ./luet | grep Commit
 override LDFLAGS += -X "github.com/MottainaiCI/ssh-compose/cmd.BuildTime=$(shell date -u '+%Y-%m-%d %I:%M:%S %Z')"
@@ -21,7 +23,7 @@ fmt:
 test:
 	go get github.com/onsi/ginkgo/v2/ginkgo
 	go get github.com/onsi/gomega/...
-	ginkgo -r -flake-attempts 3 ./...
+	$(GINKGO) -r -flake-attempts 3 ./...
 
 .PHONY: coverage
 coverage:
@@ -29,7 +31,7 @@ coverage:
 
 .PHONY: test-coverage
 test-coverage:
-	scripts/ginkgo.coverage.sh --codecov
+	PATH="$(GOBIN):$$PATH" scripts/ginkgo.coverage.sh --codecov
 
 .PHONY: clean
 clean:
@@ -41,9 +43,9 @@ deps:
 	# Installing dependencies...
 	#go get golang.org/x/lint/golint
 	#go get github.com/mitchellh/gox
-	go install -mod=mod github.com/onsi/ginkgo/v2/ginkgo
+	GOBIN=$(GOBIN) go install -mod=mod github.com/onsi/ginkgo/v2/ginkgo
 	#go get github.com/onsi/gomega/...
-	ginkgo version
+	$(GINKGO) version
 
 .PHONY: build
 build:
