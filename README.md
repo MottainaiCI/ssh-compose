@@ -211,6 +211,109 @@ $ ssh-compose shell test --debug --without-envs
 test ~ #
 ```
 
+The command `ssh-compose tunnel <remote>` keeps the tunnel open. If the SSH connection is closed
+the command ends with an error, so it could be restarted by a supervisor.
+
+### SOCKS
+
+#### Local SOCKS5 server through the tunnel
+
+Like `ssh -D`, `ssh-compose tunnel` could start a local SOCKS5 server. The connections of its clients are
+opened from the remote, that also resolves the names. The chain of hops is optional.
+
+```bash
+$> ssh-compose tunnel test --socks 127.0.0.1:1080
+$> curl --proxy socks5h://127.0.0.1:1080 http://internal.example.org/
+```
+
+or with the options of the remote:
+
+```yaml
+    test:
+        host: 172.18.10.192
+        ...
+        tun_socks_addr: "127.0.0.1:1080"
+        # Optional credentials. They are mandatory if the address isn't local:
+        # who uses the server enters in the network of the remote.
+        tun_socks_user: user
+        tun_socks_pass: mypass
+```
+
+Only the TCP connections (CONNECT command) are supported. The other commands (`shell`, `apply`, etc.)
+ignore these options.
+
+#### Reach a node through a SOCKS5 proxy
+
+```yaml
+    test:
+        host: 172.18.10.192
+        ...
+        # The port is optional (default 1080).
+        proxy: socks5://user:pass@10.10.40.1:1080
+        chain:
+            - host: 10.10.10.1
+              ...
+              proxy: socks5://127.0.0.1:1080
+```
+
+The first node of the chain (or the remote without a chain) uses the proxy from the local host. For the
+others the address of the proxy is that seen from the previous hop: in the example `10.10.40.1:1080` is
+reached from `10.10.10.1`.
+
+### Verification of the host keys
+
+By default `ssh-compose` accepts the key of every server, so it can't detect a server that replaces the
+real one. The option `host_key_check` defines the verification:
+
+| Value | Description |
+|-------|-------------|
+| `insecure` | Accept every key (default). |
+| `accept-new` | Store the key of an unknown host in the `known_hosts` file and refuse the connection if the key changes. |
+| `strict` | Refuse the hosts that aren't in the `known_hosts` file. |
+
+The default value for all the remotes is in the `.ssh-compose.yml` file:
+
+```yaml
+security:
+  host_key_check: strict
+  # Default: ~/.ssh/known_hosts and /etc/ssh/ssh_known_hosts
+  known_hosts: ~/.ssh/known_hosts
+```
+
+(or in the variable `SSH_COMPOSE_SECURITY__HOST_KEY_CHECK`), and could be changed at the top level of the
+remotes `config.yml` file or for the single remote. The hops use the value of their remote if they don't
+have their own.
+
+```yaml
+default-remote: test
+host_key_check: accept-new
+remotes:
+    test:
+        host: 172.18.10.192
+        host_key_check: strict
+        known_hosts: ./remotes/known_hosts
+        ...
+    test2:
+        host: 172.18.10.193
+        # Admit only these keys, without a known_hosts file.
+        host_keys:
+            - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...
+        ...
+    test3:
+        host: node3.example.org
+        # Admit only the SSH certificates signed by this CA and valid for the
+        # name of the host.
+        host_ca_keys:
+            - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...
+        ...
+```
+
+A remote with `host_keys` or `host_ca_keys` is always verified, also with `insecure`. The lines
+`@cert-authority` and `@revoked` of the `known_hosts` file are supported.
+
+The key of a host is printed by `ssh-keyscan -t ed25519 <host>`: compare it with the one on the server
+(`/etc/ssh/ssh_host_ed25519_key.pub`).
+
 ### Cisco Devices
 
 It's possible to use ssh-compose projects to run hooks over
