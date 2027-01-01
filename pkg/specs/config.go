@@ -18,7 +18,7 @@ import (
 const (
 	SSH_COMPOSE_CONFIGNAME = ".ssh-compose"
 	SSH_COMPOSE_ENV_PREFIX = "ssh_COMPOSE"
-	SSH_COMPOSE_VERSION    = `0.14.0`
+	SSH_COMPOSE_VERSION    = `0.14.1`
 )
 
 type SshComposeConfig struct {
