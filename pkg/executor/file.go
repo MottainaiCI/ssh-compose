@@ -147,13 +147,13 @@ func (s *SshCExecutor) RecursivePushFile(nodeName, source, target string, ensure
 
 		var targetPath string
 
-		// Prepare for file transfer
-		if sourceDir != "." {
-			segments := strings.Split(p, "/")
-			targetPath = path.Join(target, strings.Join(segments[1:], "/"))
-		} else {
-			targetPath = path.Join(target, p)
+		// Prepare for file transfer: the target contains only the path
+		// relative to the source directory, also with an absolute source.
+		relPath, err := filepath.Rel(sourceDir, p)
+		if err != nil {
+			return err
 		}
+		targetPath = path.Join(target, filepath.ToSlash(relPath))
 
 		if p == source {
 			if targetIsFile && sourceIsFile {
